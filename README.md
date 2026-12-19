@@ -91,6 +91,8 @@ After completing demo app creation, you will be prompted with values that you sh
 
 Copy those values, then create an environment variable file at the root of the project: `.env`. Once created, paste the copied values into this file.
 
+You can also add `SESSION_AUTH_KEY` and `SESSION_ENCRYPTION_KEY` to `.env`, each a random 32-character string. They sign and encrypt the session cookie. If they aren't set, the server generates random keys at startup, so restarting it logs out all users. Always set them in production.
+
 ### 4) Install Dependencies
 
 **Go Dependencies:**
