@@ -23,12 +23,17 @@ type GorillaSessionManager struct {
 	store sessions.Store
 }
 
-func NewSessionStore(secret []byte, secureCookies bool) goauth.SessionManager {
-	store := sessions.NewCookieStore(secret, nil)
+// NewSessionStore creates a cookie-based session store. authKey signs the session cookie, and encryptionKey
+// encrypts it so that the tokens in it can't be read. authKey should be 32 or 64 bytes, and encryptionKey must be
+// 16, 24, or 32 bytes.
+func NewSessionStore(authKey, encryptionKey []byte, secureCookies bool) goauth.SessionManager {
+	store := sessions.NewCookieStore(authKey, encryptionKey)
 	store.Options.Secure = secureCookies
 	store.Options.HttpOnly = true
 	store.Options.SameSite = http.SameSiteLaxMode
-	store.Options.MaxAge = 3600 // 1 hour
+	// MaxAge sets both the cookie's Max-Age and how long the server accepts the cookie. Setting only
+	// store.Options.MaxAge would leave the server accepting a copied cookie for gorilla's default of 30 days.
+	store.MaxAge(3600) // 1 hour
 	return &GorillaSessionManager{
 		store: store,
 	}

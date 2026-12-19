@@ -36,6 +36,21 @@ type (
 //go:embed dist
 var frontendFS embed.FS
 
+// sessionKey returns the session key from the named environment variable, which must be 32 characters long.
+//
+// When the variable isn't set, a random key is generated so the demo runs without extra setup. Don't do that in
+// production: every restart would log out all users, and multiple instances couldn't read each other's sessions.
+func sessionKey(name string) []byte {
+	if key := os.Getenv(name); key != "" {
+		if len(key) != 32 {
+			log.Fatalf("%s must be 32 characters long", name)
+		}
+		return []byte(key)
+	}
+	log.Printf("%s isn't set, so a random key is used and restarting the server logs out all users", name)
+	return securecookie.GenerateRandomKey(32)
+}
+
 func main() {
 	// Load environment variables from .env file
 	err := godotenv.Load()
@@ -54,8 +69,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// Initialize the session manager with a secure random secret key and secure cookies enabled
-	sessionManager := NewSessionStore(securecookie.GenerateRandomKey(32), true)
+	// Initialize the session manager with secure cookies enabled
+	sessionManager := NewSessionStore(sessionKey("SESSION_AUTH_KEY"), sessionKey("SESSION_ENCRYPTION_KEY"), true)
 
 	// Create the Wristband Auth app with the session manager
 	app := wristbandAuth.NewApp(sessionManager)
